@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Reise-App">
+<link rel="manifest" href="manifest.json">
+<title>Reise-App</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #ffffff; --bg-alt: #f5f5f5; --text: #1a1a1a;
+    --muted: #6b6b6b; --border: #e5e5e5; --border-s: #cfcfcf;
+    --accent: #E25C00; --black: #000; --danger: #c0392b; --success: #2a7a2a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100vh; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; }
+
+  /* ── HEADER ── */
+  .header { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid var(--border); padding: 0 20px; display: flex; align-items: center; gap: 12px; height: 56px; }
+  .brand { font-weight: 700; font-size: 17px; letter-spacing: 0.05em; text-transform: uppercase; flex: 1; }
+  .brand span { color: var(--accent); }
+  .hdr-btn { background: none; border: 1px solid var(--border); padding: 7px 11px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); }
+  .hdr-btn:hover { background: var(--bg-alt); }
+  .hdr-btn svg { flex-shrink: 0; }
+
+  /* ── MENU ── */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 40; }
+  .menu-panel { position: fixed; top: 0; left: 0; bottom: 0; width: min(300px, 88vw); background: #fff; z-index: 41; display: flex; flex-direction: column; box-shadow: 3px 0 20px rgba(0,0,0,0.1); }
+  .menu-top { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .menu-label { font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+  .menu-body { flex: 1; overflow-y: auto; padding: 8px 0; }
+  .menu-section { padding: 10px 20px 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--border-s); }
+  .mi { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 20px; background: none; border: none; border-left: 3px solid transparent; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text); text-align: left; }
+  .mi:hover { background: var(--bg-alt); }
+  .mi.active { border-left-color: var(--accent); background: var(--bg-alt); font-weight: 700; }
+  .mi.active .mi-icon { color: var(--accent); }
+  .mi-icon { color: var(--muted); display: flex; flex-shrink: 0; }
+  .mi-arr { margin-left: auto; color: var(--accent); font-size: 13px; }
+  .mi-sub { padding-left: 52px; font-size: 13px; color: var(--muted); }
+  .menu-select-wrap { padding: 6px 20px 6px 52px; }
+  .menu-select { width: 100%; border: 1px solid var(--border-s); padding: 8px 10px; font-size: 13px; font-family: inherit; background: var(--bg-alt); color: var(--text); outline: none; cursor: pointer; }
+  .menu-select:focus { border-color: var(--black); }
+  .menu-footer { padding: 14px 20px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+
+  /* ── MAIN ── */
+  main { max-width: 920px; margin: 0 auto; padding: 28px 20px 80px; }
+
+  /* ── PAGE HEAD ── */
+  .ph { margin-bottom: 28px; }
+  .ph-eye { font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .ph-title { font-size: 34px; font-weight: 700; line-height: 1.1; margin: 0 0 6px; color: var(--black); }
+  .ph-sub { font-size: 14px; color: var(--muted); }
+
+  /* ── HERO ── */
+  .hero { position: relative; background: var(--black); color: #fff; padding: 48px 28px; margin-bottom: 20px; }
+  .hero-eye { font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+  .hero-place { font-size: 48px; font-weight: 700; line-height: 1; margin: 0 0 10px; }
+  .hero-date { font-size: 13px; color: rgba(255,255,255,0.65); }
+  .hero-stripe { position: absolute; bottom: 0; left: 0; right: 0; height: 5px; background: var(--accent); }
+
+  /* ── CARDS / TILES ── */
+  .card { background: #fff; border: 1px solid var(--border); padding: 20px; margin-bottom: 14px; }
+  .card-title { font-size: 11px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+  .tile { background: #fff; border: 1px solid var(--border); padding: 16px; }
+  .tile-label { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .tile-val { font-size: 17px; font-weight: 600; }
+  @media(max-width:560px){ .grid3{grid-template-columns:1fr;} .grid2{grid-template-columns:1fr;} .ph-title{font-size:26px;} .hero-place{font-size:34px;} }
+
+  /* ── BUTTONS ── */
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: all .15s; }
+  .btn-p { background: var(--black); color: #fff; border-color: var(--black); }
+  .btn-p:hover { background: #333; }
+  .btn-p:disabled { background: #999; cursor: not-allowed; }
+  .btn-s { background: #fff; color: var(--text); border-color: var(--border-s); }
+  .btn-s:hover { border-color: var(--black); }
+  .btn-d { background: #fff; color: var(--danger); border-color: var(--danger); }
+  .btn-d:hover { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 7px 13px; font-size: 12px; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+
+  /* ── FORMS ── */
+  .field { margin-bottom: 14px; }
+  .lbl { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .inp { width: 100%; border: 1px solid var(--border-s); padding: 10px 12px; font-size: 14px; font-family: inherit; color: var(--text); outline: none; background: #fff; }
+  .inp:focus { border-color: var(--black); }
+  .inp:disabled { background: var(--bg-alt); color: var(--muted); }
+  select.inp { cursor: pointer; }
+  textarea.inp { min-height: 80px; resize: vertical; }
+  .sec-title { font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 14px; }
+
+  /* ── LIST ROWS ── */
+  .list-row { display: flex; align-items: center; gap: 14px; padding: 15px 18px; background: #fff; border: 1px solid var(--border); margin-bottom: 7px; transition: border-color .15s; }
+  .list-row:hover { border-color: var(--black); }
+  .list-num { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; background: var(--black); color: #fff; font-weight: 700; font-size: 12px; flex-shrink: 0; }
+  .list-text { font-size: 14px; font-weight: 500; }
+
+  /* ── NOTFALL ── */
+  .notfall-row { display: flex; align-items: center; justify-content: space-between; padding: 20px 22px; background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--accent); margin-bottom: 10px; color: var(--text); transition: border-color .15s; }
+  .notfall-row:hover { border-color: var(--black); }
+  .notfall-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .notfall-val { font-size: 24px; font-weight: 700; }
+
+  /* ── AUSGABEN ── */
+  .ausgabe-row { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; background: #fff; border: 1px solid var(--border); margin-bottom: 6px; gap: 12px; }
+  .ausgabe-row:hover { border-color: var(--black); }
+  .ausgabe-main { flex: 1; min-width: 0; }
+  .ausgabe-bez { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ausgabe-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .ausgabe-betrag { text-align: right; flex-shrink: 0; }
+  .ausgabe-chf { font-size: 15px; font-weight: 700; }
+  .ausgabe-orig { font-size: 11px; color: var(--muted); }
+  .ausgabe-kat { display: inline-block; padding: 2px 8px; font-size: 11px; font-weight: 600; background: var(--bg-alt); border: 1px solid var(--border); margin-top: 4px; }
+  .ausgabe-del { background: none; border: none; cursor: pointer; color: var(--muted); padding: 4px; flex-shrink: 0; }
+  .ausgabe-del:hover { color: var(--danger); }
+  .ausgabe-summary { background: var(--black); color: #fff; padding: 16px 20px; margin-bottom: 20px; display: flex; gap: 24px; flex-wrap: wrap; }
+  .ausgabe-sum-item { }
+  .ausgabe-sum-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.6); margin-bottom: 4px; }
+  .ausgabe-sum-val { font-size: 20px; font-weight: 700; }
+
+  /* ── RECORDS TABLE ── */
+  .scroll-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--border); margin-bottom: 20px; }
+  .scroll-list::-webkit-scrollbar { width: 6px; }
+  .scroll-list::-webkit-scrollbar-thumb { background: var(--border-s); }
+  .rec-row { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #fff; border: none; border-bottom: 1px solid var(--border); color: var(--text); cursor: pointer; text-align: left; font-family: inherit; }
+  .rec-row:hover { background: var(--bg-alt); }
+  .rec-row.active { background: var(--bg-alt); border-left: 3px solid var(--accent); padding-left: 13px; }
+  .rec-id { color: var(--accent); font-weight: 700; margin-right: 10px; }
+  .rec-meta { font-size: 12px; color: var(--muted); margin-left: 10px; }
+  .rec-act { font-size: 11px; color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* ── CHAT ── */
+  .chat-box { background: #fff; border: 1px solid var(--border); display: flex; flex-direction: column; height: 58vh; min-height: 400px; }
+  .chat-key-bar { background: var(--bg-alt); padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .chat-key-bar input { flex: 1; border: 1px solid var(--border-s); padding: 7px 11px; font-size: 13px; font-family: inherit; outline: none; }
+  .chat-key-bar input:focus { border-color: var(--black); }
+  .key-status { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 8px; flex-shrink: 0; }
+  .key-ok { color: var(--success); background: #e8f5e8; }
+  .key-no { color: var(--accent); background: #fff3eb; }
+  .chat-msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: var(--bg-alt); }
+  .cmsg { max-width: 82%; padding: 11px 14px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
+  .cmsg.user { align-self: flex-end; background: var(--black); color: #fff; }
+  .cmsg.assistant { align-self: flex-start; background: #fff; border: 1px solid var(--border); border-left: 3px solid var(--accent); }
+  .cmsg.system { align-self: center; font-size: 12px; color: var(--muted); font-style: italic; padding: 4px; }
+  .chat-in-bar { display: flex; border-top: 1px solid var(--border); }
+  .chat-in-bar textarea { flex: 1; border: none; padding: 13px 14px; font-family: inherit; font-size: 14px; resize: none; outline: none; min-height: 52px; max-height: 110px; }
+  .chat-send { border: none; background: var(--black); color: #fff; padding: 0 20px; cursor: pointer; font-family: inherit; font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .chat-send:hover { background: #333; }
+  .chat-send:disabled { background: #999; cursor: not-allowed; }
+
+  /* ── TOAST ── */
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--black); color: #fff; padding: 12px 22px; font-weight: 600; font-size: 13px; z-index: 200; border-left: 4px solid var(--accent); white-space: nowrap; }
+
+  /* ── EMPTY ── */
+  .empty { text-align: center; padding: 44px 20px; border: 1px dashed var(--border-s); }
+  .empty-ico { font-size: 32px; margin-bottom: 10px; }
+  .empty-txt { color: var(--muted); font-size: 14px; }
+
+  /* ── APP INTRO ── */
+  .intro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
+  .intro-card { border: 1px solid var(--border); padding: 20px; }
+  .intro-icon { font-size: 28px; margin-bottom: 10px; }
+  .intro-title { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .intro-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  @media(max-width:480px){ .intro-grid{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <button id="btnMenu" style="background:none;border:none;cursor:pointer;padding:6px;color:var(--text);">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
+  <div class="brand">REISE<span>.</span>APP</div>
+  <button id="btnUpload" class="hdr-btn">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    Laden
+  </button>
+  <button id="btnExport" class="hdr-btn">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Speichern
+  </button>
+  <input id="fileInput" type="file" accept=".xlsx,.xls" style="display:none;">
+</header>
+
+<div id="menuWrap" style="display:none;">
+  <div class="overlay" id="overlay"></div>
+  <nav class="menu-panel">
+    <div class="menu-top">
+      <span class="menu-label">Navigation</span>
+      <button id="btnClose" style="background:none;border:none;cursor:pointer;padding:4px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="menu-body" id="menuBody"></div>
+    <div class="menu-footer" id="menuFooter"></div>
+  </nav>
+</div>
+
+<main id="main"></main>
+<div id="toast" class="toast" style="display:none;"></div>
+
+<script>
+// ============================================================
+// Datenmodell
+// ============================================================
+const REISE_FIELDS = ['ID','Reise_ID','Reise_Name','Ort','Uebernachtung','Uebernachtung_Adresse',
+  'Distanz','Datum_von','Datum_bis','Anzahl_Naechte','Tel_Polizei','Tel_Notarzt','Taxi',
+  'Ausflugsziel_1','Ausflugsziel_2','Ausflugsziel_3','Ausflugsziel_4','Ausflugsziel_5',
+  'Essen_1','Essen_2','Essen_3','Essen_4','Essen_5','Shopping_1','Shopping_2','Shopping_3','Image_Ort'];
+
+const AUSGABEN_FIELDS = ['Ausgaben_ID','Reise_ID','Etappen_ID','Ausgabe_Datum','Ausgabe_Bezeichnung',
+  'Ausgabe_Kategorie','Ausgabe_Person','Ausgabe_Wert','Ausgabe_Waehrung','Wechselkurs',
+  'Ausgabe_Wert_CHF','Ausgabe_Art','Zusatzfeld_1','Zusatzfeld_2'];
+
+const STANDARD_ETAPPE = {
+  ID:0, Reise_ID:0, Reise_Name:'Zuhause', Ort:'Fraubrunnen',
+  Uebernachtung:0, Uebernachtung_Adresse:'', Distanz:0,
+  Datum_von:'01.01.9999', Datum_bis:'31.12.9999', Anzahl_Naechte:0,
+  Tel_Polizei:'117', Tel_Notarzt:'144', Taxi:'',
+  Ausflugsziel_1:'', Ausflugsziel_2:'', Ausflugsziel_3:'', Ausflugsziel_4:'', Ausflugsziel_5:'',
+  Essen_1:'', Essen_2:'', Essen_3:'', Essen_4:'', Essen_5:'',
+  Shopping_1:'', Shopping_2:'', Shopping_3:'', Image_Ort:''
+};
+
+const KATEGORIEN = ['Essen','Transport','Unterkunft','Eintritt','Shopping','Sonstiges'];
+const ZAHLUNGSARTEN = ['Bar','Kreditkarte','Debitkarte','TWINT','Sonstiges'];
+const WAEHRUNGEN = ['CHF','EUR','USD','GBP','JPY','SEK','NOK','DKK','PLN','CZK','HUF','HRK'];
+
+const state = {
+  etappen: [{ ...STANDARD_ETAPPE }],
+  ausgaben: [],
+  view: 'home',
+  menuOpen: false,
+  activeReiseId: null,
+  activeEtappeId: null,
+  editEtappeIdx: null,
+  editAusgabeIdx: null,
+  apiKey: localStorage.getItem('reiseApiKey') || '',
+  chatMsgs: [],
+  chatLoading: false
+};
+
+// ============================================================
+// Helpers
+// ============================================================
+const $ = s => document.querySelector(s);
+
+function esc(v) {
+  if (v === null || v === undefined) return '';
+  return String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function parseDate(s) {
+  if (!s) return null;
+  const p = String(s).split('.');
+  if (p.length !== 3) return null;
+  const d = new Date(+p[2], +p[1]-1, +p[0]);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+// Normalisiert beliebige Datumswerte aus Excel nach TT.MM.JJJJ
+function normDate(val) {
+  if (!val && val !== 0) return '';
+  if (typeof val === 'string' && /^\d{2}\.\d{2}\.\d{4}$/.test(val)) return val;
+  if (typeof val === 'number') {
+    const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+    if (!isNaN(d.getTime())) {
+      const dd = String(d.getUTCDate()).padStart(2,'0');
+      const mm = String(d.getUTCMonth()+1).padStart(2,'0');
+      return `${dd}.${mm}.${d.getUTCFullYear()}`;
+    }
+  }
+  const d = new Date(val);
+  if (!isNaN(d.getTime())) {
+    const dd = String(d.getDate()).padStart(2,'0');
+    const mm = String(d.getMonth()+1).padStart(2,'0');
+    return `${dd}.${mm}.${d.getFullYear()}`;
+  }
+  return String(val);
+}
+
+function todayStr() {
+  const t = new Date();
+  return `${String(t.getDate()).padStart(2,'0')}.${String(t.getMonth()+1).padStart(2,'0')}.${t.getFullYear()}`;
+}
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2500);
+}
+
+function getReisen() {
+  const map = {};
+  state.etappen.forEach(e => {
+    if (+e.Reise_ID === 0) return;
+    if (!map[e.Reise_ID]) map[e.Reise_ID] = { id: +e.Reise_ID, name: e.Reise_Name, etappen: [] };
+    map[e.Reise_ID].etappen.push(e);
+  });
+  Object.values(map).forEach(r => r.etappen.sort((a,b) => {
+    const da = parseDate(a.Datum_von), db = parseDate(b.Datum_von);
+    return da && db ? da - db : 0;
+  }));
+  return Object.values(map).sort((a,b) => a.id - b.id);
+}
+
+function getActiveReise() {
+  if (!state.activeReiseId) return null;
+  return getReisen().find(r => r.id === state.activeReiseId) || null;
+}
+
+function getActiveEtappe() {
+  if (!state.activeEtappeId) return null;
+  return state.etappen.find(e => +e.ID === state.activeEtappeId) || null;
+}
+
+function getEtappenAusgaben() {
+  if (!state.activeReiseId) return [];
+  return state.ausgaben.filter(a => +a.Reise_ID === state.activeReiseId);
+}
+
+function autoSelectByDate() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const match = state.etappen.find(e => {
+    if (+e.ID === 0) return false;
+    const von = parseDate(e.Datum_von), bis = parseDate(e.Datum_bis);
+    return von && bis && today >= von && today <= bis;
+  });
+  if (match) {
+    state.activeReiseId = +match.Reise_ID;
+    state.activeEtappeId = +match.ID;
+  }
+}
+
+function calcNights(von, bis) {
+  const v = parseDate(von), b = parseDate(bis);
+  if (v && b && b >= v) return Math.round((b - v) / 86400000);
+  return 0;
+}
+
+function calcCHF(wert, kurs) {
+  const w = parseFloat(wert), k = parseFloat(kurs);
+  if (isNaN(w)) return '';
+  if (isNaN(k) || k === 0) return w.toFixed(2);
+  return (w * k).toFixed(2);
+}
+
+function buildList(prefix, count, etappe) {
+  const items = [];
+  for (let i = 1; i <= count; i++) {
+    const v = etappe[`${prefix}_${i}`];
+    if (v && String(v).trim()) items.push({ idx: i, val: v });
+  }
+  return items;
+}
+
+// SVG Icons
+const IC = {
+  home: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+  pin: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+  fork: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>',
+  bag: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+  euro: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M14.5 8.5A4.5 4.5 0 0 0 7 12a4.5 4.5 0 0 0 7.5 3.5"/><line x1="6" y1="11" x2="13" y2="11"/><line x1="6" y1="13" x2="13" y2="13"/></svg>',
+  phone: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+  edit: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+  spark: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>',
+  plus: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  trash: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+  arr: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>',
+  send: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'
+};
+
+// ============================================================
+// Render
+// ============================================================
+function render() { renderMenu(); renderMain(); }
+
+function renderMenu() {
+  const wrap = $('#menuWrap');
+  if (!state.menuOpen) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+
+  const reisen = getReisen();
+  const activeR = getActiveReise();
+  const activeE = getActiveEtappe();
+
+  const mi = (id, icon, label, sub=false) => `
+    <button class="mi ${sub?'mi-sub':''} ${state.view===id?'active':''}" data-view="${id}">
+      <span class="mi-icon">${IC[icon]}</span>
+      <span>${label}</span>
+      ${state.view===id?'<span class="mi-arr">→</span>':''}
+    </button>`;
+
+  let body = '';
+
+  // Reise wählen
+  body += `<div class="menu-section">Reise</div>`;
+  body += `<div class="menu-select-wrap" style="padding-left:20px;padding-right:20px;">
+    <select class="menu-select" id="selReise">
+      <option value="">— Reise wählen —</option>
+      ${reisen.map(r => `<option value="${r.id}" ${state.activeReiseId===r.id?'selected':''}>${esc(r.name)}</option>`).join('')}
+      <option value="__neu__">+ Neue Reise anlegen</option>
+    </select>
+  </div>`;
+
+  // Ort wählen (wenn Reise aktiv)
+  if (activeR && activeR.etappen.length > 0) {
+    body += `<div class="menu-select-wrap" style="padding-left:20px;padding-right:20px;margin-top:4px;">
+      <select class="menu-select" id="selEtappe">
+        <option value="">— Ort wählen —</option>
+        ${activeR.etappen.map(e => `<option value="${e.ID}" ${state.activeEtappeId===+e.ID?'selected':''}>${esc(e.Ort)} (${esc(e.Datum_von)})</option>`).join('')}
+      </select>
+    </div>`;
+  }
+
+  // Untermenü Ort (Level 1)
+  if (activeE) {
+    body += `<div class="menu-section" style="margin-top:8px;">Vor Ort</div>`;
+    body += mi('ausfluege','pin','Ausflüge', false);
+    body += mi('essen','fork','Essen', false);
+    body += mi('shopping','bag','Shopping', false);
+    body += mi('notfall','phone','Notfallkontakte', false);
+  }
+  if (activeR) {
+    body += mi('ausgaben','euro','Ausgaben', false);
+  }
+
+  // Level 0
+  body += `<div class="menu-section" style="margin-top:8px;">App</div>`;
+  body += mi('home','home','Home');
+  body += mi('erfassen','edit','Reise erfassen/Ändern');
+  body += mi('claude','spark','Claude');
+
+  $('#menuBody').innerHTML = body;
+  $('#menuFooter').textContent = `${state.etappen.length} Etappen · ${state.ausgaben.length} Ausgaben`;
+
+  // Events
+  document.querySelectorAll('.mi[data-view]').forEach(btn => {
+    btn.addEventListener('click', () => { state.view = btn.dataset.view; state.menuOpen = false; render(); });
+  });
+  const selR = $('#selReise');
+  if (selR) selR.addEventListener('change', e => {
+    if (e.target.value === '__neu__') {
+      state.menuOpen = false; state.view = 'erfassen'; render(); return;
+    }
+    state.activeReiseId = e.target.value ? +e.target.value : null;
+    state.activeEtappeId = null;
+    // Auto-select Etappe per Datum
+    if (state.activeReiseId) {
+      const r = getActiveReise();
+      if (r) {
+        const today = new Date(); today.setHours(0,0,0,0);
+        const match = r.etappen.find(e => {
+          const von = parseDate(e.Datum_von), bis = parseDate(e.Datum_bis);
+          return von && bis && today >= von && today <= bis;
+        });
+        if (match) state.activeEtappeId = +match.ID;
+        else if (r.etappen.length === 1) state.activeEtappeId = +r.etappen[0].ID;
+      }
+    }
+    render();
+  });
+  const selE = $('#selEtappe');
+  if (selE) selE.addEventListener('change', e => {
+    state.activeEtappeId = e.target.value ? +e.target.value : null;
+    render();
+  });
+}
+
+function renderMain() {
+  switch (state.view) {
+    case 'home': $('#main').innerHTML = renderHome(); break;
+    case 'ausfluege': $('#main').innerHTML = renderList('Ausflüge','Erlebnisse vor Ort','Ausflugsziel',5,'🌍'); break;
+    case 'essen': $('#main').innerHTML = renderList('Essen','Restaurant-Tipps','Essen',5,'🍽'); break;
+    case 'shopping': $('#main').innerHTML = renderList('Shopping','Empfehlungen','Shopping',3,'🛍'); break;
+    case 'notfall': $('#main').innerHTML = renderNotfall(); break;
+    case 'ausgaben': $('#main').innerHTML = renderAusgaben(); break;
+    case 'erfassen': $('#main').innerHTML = renderErfassen(); break;
+    case 'claude': $('#main').innerHTML = renderClaude(); break;
+  }
+  attachHandlers();
+}
+
+function ph(eye, title, sub='') {
+  return `<div class="ph"><div class="ph-eye">${esc(eye)}</div><h1 class="ph-title">${esc(title)}</h1>${sub?`<div class="ph-sub">${esc(sub)}</div>`:''}</div>`;
+}
+
+// HOME
+function renderHome() {
+  const activeR = getActiveReise();
+  const activeE = getActiveEtappe();
+  const today = new Date();
+  const dateStr = today.toLocaleDateString('de-CH', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+  if (!activeR) {
+    // App-Beschreibung
+    return `
+      <div class="hero">
+        <div class="hero-eye">Willkommen</div>
+        <h1 class="hero-place">REISE.APP</h1>
+        <div class="hero-date">${esc(dateStr)}</div>
+        <div class="hero-stripe"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Was kann die Reise-App?</div>
+        <p style="margin:0 0 10px;line-height:1.6;font-size:14px;">Dein persönlicher Reise-Begleiter: plane deine nächste Reise, halte Ausflugsziele, Restaurants und Shopping-Tipps fest und erfasse Ausgaben direkt unterwegs.</p>
+        <p style="margin:0;font-size:13px;color:var(--muted);">Excel laden (oben rechts), Reise im Menü wählen oder neue Reise anlegen. Daten werden lokal in deinem Browser gehalten und am Ende als Excel exportiert.</p>
+      </div>
+      <div class="intro-grid">
+        <div class="intro-card"><div class="intro-icon">🗺</div><div class="intro-title">Reise planen</div><div class="intro-desc">Etappen, Unterkünfte, Ausflugsziele und Tipps zu jedem Ort.</div></div>
+        <div class="intro-card"><div class="intro-icon">💶</div><div class="intro-title">Ausgaben tracken</div><div class="intro-desc">Belege erfassen, Kategorien, Währungen und CHF-Umrechnung.</div></div>
+        <div class="intro-card"><div class="intro-icon">🚨</div><div class="intro-title">Notfallkontakte</div><div class="intro-desc">Polizei, Notarzt und Taxi immer griffbereit für jeden Ort.</div></div>
+        <div class="intro-card"><div class="intro-icon">✨</div><div class="intro-title">Claude-Assistent</div><div class="intro-desc">Tipps zu Reisezielen, Restaurants und lokalen Besonderheiten.</div></div>
+      </div>`;
+  }
+
+  // Reise aktiv
+  const ort = activeE ? activeE : null;
+  const totalCHF = state.ausgaben.filter(a => +a.Reise_ID === activeR.id)
+    .reduce((s, a) => s + (+a.Ausgabe_Wert_CHF || 0), 0);
+
+  return `
+    <div class="hero">
+      <div class="hero-eye">${esc(activeR.name)}</div>
+      <h1 class="hero-place">${esc(ort ? ort.Ort : activeR.name)}</h1>
+      <div class="hero-date">${esc(dateStr)}</div>
+      <div class="hero-stripe"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Reise-Übersicht</div>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+          <thead><tr style="border-bottom:2px solid var(--black);">
+            <th style="text-align:left;padding:8px 10px;font-weight:700;">Ort</th>
+            <th style="text-align:left;padding:8px 10px;font-weight:700;">Von</th>
+            <th style="text-align:left;padding:8px 10px;font-weight:700;">Bis</th>
+            <th style="text-align:right;padding:8px 10px;font-weight:700;">Nächte</th>
+            <th style="text-align:right;padding:8px 10px;font-weight:700;">km</th>
+          </tr></thead>
+          <tbody>
+            ${activeR.etappen.map((e,i) => `
+              <tr style="border-bottom:1px solid var(--border);background:${+e.ID===state.activeEtappeId?'var(--bg-alt)':'#fff'};">
+                <td style="padding:8px 10px;font-weight:${+e.ID===state.activeEtappeId?'700':'400'};">${esc(e.Ort)}</td>
+                <td style="padding:8px 10px;">${esc(e.Datum_von)}</td>
+                <td style="padding:8px 10px;">${esc(e.Datum_bis)}</td>
+                <td style="padding:8px 10px;text-align:right;">${esc(e.Anzahl_Naechte||'—')}</td>
+                <td style="padding:8px 10px;text-align:right;">${esc(e.Distanz||"—")}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="tile"><div class="tile-label">Ausgaben total</div><div class="tile-val">CHF ${totalCHF.toFixed(2)}</div></div>
+      <div class="tile"><div class="tile-label">Etappen</div><div class="tile-val">${activeR.etappen.length}</div></div>
+      ${ort ? `<div class="tile"><div class="tile-label">Unterkunft</div><div class="tile-val" style="font-size:14px;">${esc(ort.Uebernachtung||'—')}</div></div>` : ''}
+      ${ort ? `<div class="tile"><div class="tile-label">Nächte hier</div><div class="tile-val">${esc(ort.Anzahl_Naechte||'—')}</div></div>` : ''}
+    </div>`;
+}
+
+// LISTEN
+function renderList(title, eye, prefix, count, emoji) {
+  const e = getActiveEtappe();
+  const head = ph(eye, title, e ? e.Ort : '');
+  if (!e) return head + `<div class="empty"><div class="empty-ico">📍</div><div class="empty-txt">Bitte zuerst einen Ort im Menü wählen.</div></div>`;
+  const items = buildList(prefix, count, e);
+  if (!items.length) return head + `<div class="empty"><div class="empty-ico">${emoji}</div><div class="empty-txt">Keine Einträge für diesen Ort.</div></div>`;
+  return head + items.map(it => `<div class="list-row"><div class="list-num">${it.idx}</div><div class="list-text">${esc(it.val)}</div></div>`).join('');
+}
+
+// NOTFALL
+function renderNotfall() {
+  const e = getActiveEtappe();
+  const head = ph('Wichtige Nummern','Notfall', e ? e.Ort : '');
+  if (!e) return head + `<div class="empty"><div class="empty-ico">📍</div><div class="empty-txt">Bitte zuerst einen Ort im Menü wählen.</div></div>`;
+  const items = [{l:'Polizei',v:e.Tel_Polizei},{l:'Notarzt',v:e.Tel_Notarzt},{l:'Taxi',v:e.Taxi||'—'}];
+  return head + items.map(it => {
+    const isP = it.v && it.v!=='—' && /^[\d\s+]+$/.test(it.v);
+    const tag = isP ? 'a' : 'div';
+    const href = isP ? `href="tel:${esc(it.v)}"` : '';
+    return `<${tag} ${href} class="notfall-row"><div><div class="notfall-lbl">${it.l}</div><div class="notfall-val">${esc(it.v||'—')}</div></div><span style="color:var(--accent)">${IC.phone}</span></${tag}>`;
+  }).join('');
+}
+
+// AUSGABEN
+function renderAusgaben() {
+  const r = getActiveReise();
+  const head = ph('Ausgaben erfassen','Ausgaben', r ? r.name : '');
+  if (!r) return head + `<div class="empty"><div class="empty-ico">💶</div><div class="empty-txt">Bitte zuerst eine Reise im Menü wählen.</div></div>`;
+
+  const ausgaben = getEtappenAusgaben();
+  const totalCHF = ausgaben.reduce((s,a) => s + (+a.Ausgabe_Wert_CHF||0), 0);
+
+  const editA = state.editAusgabeIdx !== null ? state.ausgaben[state.editAusgabeIdx] : null;
+  const isEdit = editA !== null;
+  const def = { Ausgaben_ID:'', Reise_ID: r.id, Etappen_ID: state.activeEtappeId||'',
+    Ausgabe_Datum: todayStr(), Ausgabe_Bezeichnung:'', Ausgabe_Kategorie:'Essen',
+    Ausgabe_Person:'', Ausgabe_Wert:'', Ausgabe_Waehrung:'CHF', Wechselkurs:'1',
+    Ausgabe_Wert_CHF:'', Ausgabe_Art:'Bar', Zusatzfeld_1:'', Zusatzfeld_2:'' };
+  const fa = isEdit ? { ...def, ...editA } : def;
+
+  // Etappen-Optionen für Ausgaben
+  const etappenOpts = r.etappen.map(e => `<option value="${e.ID}" ${+fa.Etappen_ID===+e.ID?'selected':''}>${esc(e.Ort)}</option>`).join('');
+
+  return head + `
+    ${ausgaben.length > 0 ? `
+    <div class="ausgabe-summary">
+      <div class="ausgabe-sum-item"><div class="ausgabe-sum-lbl">Total CHF</div><div class="ausgabe-sum-val">${totalCHF.toFixed(2)}</div></div>
+      <div class="ausgabe-sum-item"><div class="ausgabe-sum-lbl">Anzahl Belege</div><div class="ausgabe-sum-val">${ausgaben.length}</div></div>
+    </div>` : ''}
+
+    <div class="card">
+      <div class="sec-title">${isEdit ? 'Ausgabe bearbeiten' : 'Neue Ausgabe'}</div>
+      <div class="grid3">
+        <div class="field"><label class="lbl">Datum</label><input type="text" class="inp" id="aDate" placeholder="TT.MM.JJJJ" value="${esc(fa.Ausgabe_Datum)}"></div>
+        <div class="field"><label class="lbl">Kategorie</label><select class="inp" id="aKat">${KATEGORIEN.map(k=>`<option ${fa.Ausgabe_Kategorie===k?'selected':''}>${k}</option>`).join('')}</select></div>
+        <div class="field"><label class="lbl">Zahlungsart</label><select class="inp" id="aArt">${ZAHLUNGSARTEN.map(k=>`<option ${fa.Ausgabe_Art===k?'selected':''}>${k}</option>`).join('')}</select></div>
+      </div>
+      <div class="field"><label class="lbl">Bezeichnung</label><input type="text" class="inp" id="aBez" placeholder="z.B. Abendessen Restaurant Sol" value="${esc(fa.Ausgabe_Bezeichnung)}"></div>
+      <div class="grid3">
+        <div class="field"><label class="lbl">Betrag</label><input type="number" step="0.01" class="inp" id="aWert" placeholder="0.00" value="${esc(fa.Ausgabe_Wert)}"></div>
+        <div class="field"><label class="lbl">Währung</label><select class="inp" id="aWaehrung">${WAEHRUNGEN.map(w=>`<option ${fa.Ausgabe_Waehrung===w?'selected':''}>${w}</option>`).join('')}</select></div>
+        <div class="field"><label class="lbl">Wechselkurs (→ CHF)</label><input type="number" step="0.0001" class="inp" id="aKurs" placeholder="1.0000" value="${esc(fa.Wechselkurs)}"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label class="lbl">Betrag CHF (auto)</label><input type="text" class="inp" id="aChf" readonly style="background:var(--bg-alt);" value="${esc(fa.Ausgabe_Wert_CHF)}"></div>
+        <div class="field"><label class="lbl">Person</label><input type="text" class="inp" id="aPerson" placeholder="z.B. Max" value="${esc(fa.Ausgabe_Person)}"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label class="lbl">Ort (Etappe)</label><select class="inp" id="aEtappe"><option value="">— kein Ort —</option>${etappenOpts}</select></div>
+        <div class="field"><label class="lbl">Zusatz</label><input type="text" class="inp" id="aZusatz" placeholder="Notiz / Beleg-Nr." value="${esc(fa.Zusatzfeld_1)}"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-p" id="btnSaveAusgabe">${IC.plus} ${isEdit?'Speichern':'Hinzufügen'} ${IC.arr}</button>
+        ${isEdit ? `<button class="btn btn-s" id="btnCancelAusgabe">Abbrechen</button>` : ''}
+      </div>
+    </div>
+
+    ${ausgaben.length > 0 ? `
+    <div class="card-title">Alle Ausgaben</div>
+    ${ausgaben.slice().reverse().map((a, ri) => {
+      const globalIdx = state.ausgaben.indexOf(a);
+      return `<div class="ausgabe-row">
+        <div class="ausgabe-main">
+          <div class="ausgabe-bez">${esc(a.Ausgabe_Bezeichnung||'—')}</div>
+          <div class="ausgabe-meta">${esc(a.Ausgabe_Datum||'')} · <span class="ausgabe-kat">${esc(a.Ausgabe_Kategorie||'')}</span>${a.Ausgabe_Person?' · '+esc(a.Ausgabe_Person):''}</div>
+        </div>
+        <div class="ausgabe-betrag">
+          <div class="ausgabe-chf">CHF ${parseFloat(a.Ausgabe_Wert_CHF||0).toFixed(2)}</div>
+          ${a.Ausgabe_Waehrung !== 'CHF' ? `<div class="ausgabe-orig">${esc(a.Ausgabe_Wert)} ${esc(a.Ausgabe_Waehrung)}</div>` : ''}
+        </div>
+        <button class="ausgabe-del" data-edit="${globalIdx}" title="Bearbeiten">✏️</button>
+        <button class="ausgabe-del" data-del="${globalIdx}" title="Löschen">${IC.trash}</button>
+      </div>`;
+    }).join('')}` : ''}
+  `;
+}
+
+// ERFASSEN
+function renderErfassen() {
+  const idx = state.editEtappeIdx;
+  const r = idx !== null ? state.etappen[idx] : null;
+
+  const fld = (lbl, key, type='text', ph2='', dis=false) => {
+    const val = r ? esc(r[key]??'') : '';
+    return `<div class="field"><label class="lbl">${lbl}</label><input type="${type}" class="inp ef" data-f="${key}" value="${val}" placeholder="${ph2}" ${dis?'disabled':''}></div>`;
+  };
+
+  return ph('Datenpflege','Reise erfassen','Etappen anlegen und bearbeiten') + `
+    <div class="btn-row">
+      <button class="btn btn-p" id="btnNewEt">${IC.plus} Neue Etappe ${IC.arr}</button>
+      <button class="btn btn-s" id="btnSaveXl">Excel speichern ${IC.arr}</button>
+    </div>
+    <div class="card-title">Etappen</div>
+    <div class="scroll-list">
+      ${state.etappen.map((e,i) => `
+        <button class="rec-row ${idx===i?'active':''}" data-idx="${i}">
+          <div>
+            <span class="rec-id">#${esc(e.ID)}</span>
+            <span style="font-weight:600;">${esc(e.Ort||'(kein Ort)')}</span>
+            ${e.Reise_Name?`<span style="color:var(--accent);font-size:12px;margin-left:8px;">${esc(e.Reise_Name)}</span>`:''}
+            ${e.Datum_von&&e.Datum_von!=='01.01.9999'?`<span class="rec-meta">${esc(e.Datum_von)} – ${esc(e.Datum_bis)}</span>`:''}
+          </div>
+          <span class="rec-act">${idx===i?'Offen':'Bearbeiten →'}</span>
+        </button>`).join('')}
+    </div>
+    ${r ? `
+    <div class="card">
+      <div class="sec-title">Stammdaten</div>
+      <div style="display:grid;grid-template-columns:80px 1fr 2fr;gap:12px;">
+        ${fld('ID','ID','number','',+r.ID===0)}
+        ${fld('Reise-ID','Reise_ID','number')}
+        ${fld('Reise-Name','Reise_Name')}
+      </div>
+      ${fld('Ort','Ort',)}
+      ${fld('Unterkunft','Uebernachtung')}
+      ${fld('Adresse Unterkunft','Uebernachtung_Adresse')}
+      <div class="grid3">
+        ${fld('Datum von','Datum_von','text','TT.MM.JJJJ')}
+        ${fld('Datum bis','Datum_bis','text','TT.MM.JJJJ')}
+        ${fld('Nächte','Anzahl_Naechte','number')}
+      </div>
+      <div class="grid2">
+        ${fld('Distanz km (vom Vorort)','Distanz','number','0')}
+        ${fld('Bild-URL (Image_Ort)','Image_Ort',)}
+      </div>
+      <div class="sec-title" style="margin-top:20px;">Notfallkontakte</div>
+      <div class="grid3">
+        ${fld('Polizei','Tel_Polizei')}
+        ${fld('Notarzt','Tel_Notarzt')}
+        ${fld('Taxi','Taxi')}
+      </div>
+      <div class="sec-title" style="margin-top:20px;">Ausflugsziele</div>
+      ${[1,2,3,4,5].map(i=>fld(`Ausflugsziel ${i}`,`Ausflugsziel_${i}`)).join('')}
+      <div class="sec-title" style="margin-top:20px;">Essen</div>
+      ${[1,2,3,4,5].map(i=>fld(`Essen ${i}`,`Essen_${i}`)).join('')}
+      <div class="sec-title" style="margin-top:20px;">Shopping</div>
+      ${[1,2,3].map(i=>fld(`Shopping ${i}`,`Shopping_${i}`)).join('')}
+      <div class="btn-row" style="margin-top:20px;">
+        <button class="btn btn-p" id="btnSaveXl2">Speichern (Excel) ${IC.arr}</button>
+        ${+r.ID!==0?`<button class="btn btn-d" id="btnDelEt">${IC.trash} Löschen</button>`:''}
+      </div>
+    </div>` : ''}
+  `;
+}
+
+// CLAUDE
+function renderClaude() {
+  const hasKey = state.apiKey && state.apiKey.trim().length > 10;
+  const activeE = getActiveEtappe();
+  return ph('Reise-Assistent','Claude','Stelle Fragen zu deinem Reiseziel') + `
+    <div class="chat-box">
+      <div class="chat-key-bar">
+        <span class="key-status ${hasKey?'key-ok':'key-no'}">${hasKey?'Key OK':'Key fehlt'}</span>
+        <input id="apiKeyInp" type="password" placeholder="Anthropic API-Key (sk-ant-...)" value="${esc(state.apiKey)}">
+      </div>
+      <div class="chat-msgs" id="chatMsgs">
+        ${state.chatMsgs.length===0?`<div class="cmsg system">Frage Claude etwas zu deinem Reiseziel${activeE?` (${activeE.Ort})`:''}.</div>`
+          :state.chatMsgs.map(m=>`<div class="cmsg ${m.role}">${esc(m.content)}</div>`).join('')}
+        ${state.chatLoading?'<div class="cmsg system">Claude tippt...</div>':''}
+      </div>
+      <div class="chat-in-bar">
+        <textarea id="chatInp" placeholder="Nachricht… (Enter = senden)" ${state.chatLoading?'disabled':''}></textarea>
+        <button class="chat-send" id="btnChatSend" ${state.chatLoading?'disabled':''}>${IC.send} Senden</button>
+      </div>
+    </div>
+    <div style="margin-top:12px;font-size:12px;color:var(--muted);">API-Key wird nur lokal gespeichert. Erhältlich auf console.anthropic.com.</div>
+  `;
+}
+
+// ============================================================
+// Event Handlers
+// ============================================================
+function attachHandlers() {
+  // Erfassen
+  const btnNewEt = $('#btnNewEt');
+  if (btnNewEt) btnNewEt.addEventListener('click', newEtappe);
+  ['#btnSaveXl','#btnSaveXl2'].forEach(s => { const b=$( s); if(b) b.addEventListener('click', exportExcel); });
+  const btnDelEt = $('#btnDelEt');
+  if (btnDelEt) btnDelEt.addEventListener('click', () => delEtappe(state.editEtappeIdx));
+
+  document.querySelectorAll('.rec-row[data-idx]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = +btn.dataset.idx;
+      state.editEtappeIdx = state.editEtappeIdx === i ? null : i;
+      render();
+    });
+  });
+
+  document.querySelectorAll('.ef').forEach(inp => {
+    inp.addEventListener('input', e => {
+      if (state.editEtappeIdx === null) return;
+      state.etappen[state.editEtappeIdx][e.target.dataset.f] = e.target.value;
+    });
+    inp.addEventListener('blur', () => {
+      if (state.editEtappeIdx === null) return;
+      const e = state.etappen[state.editEtappeIdx];
+      e.Anzahl_Naechte = calcNights(e.Datum_von, e.Datum_bis);
+      render();
+    });
+  });
+
+  // Ausgaben
+  const btnSaveA = $('#btnSaveAusgabe');
+  if (btnSaveA) btnSaveA.addEventListener('click', saveAusgabe);
+  const btnCancelA = $('#btnCancelAusgabe');
+  if (btnCancelA) btnCancelA.addEventListener('click', () => { state.editAusgabeIdx = null; render(); });
+
+  // CHF auto-calc
+  ['#aWert','#aKurs'].forEach(s => {
+    const el = $(s); if (!el) return;
+    el.addEventListener('input', () => {
+      const chf = $('#aChf');
+      if (chf) chf.value = calcCHF($('#aWert')?.value, $('#aKurs')?.value);
+    });
+  });
+  // Währung CHF => Kurs = 1
+  const aWaehr = $('#aWaehrung');
+  if (aWaehr) aWaehr.addEventListener('change', () => {
+    const kursEl = $('#aKurs');
+    if (kursEl && aWaehr.value === 'CHF') { kursEl.value = '1'; }
+    const chf = $('#aChf');
+    if (chf) chf.value = calcCHF($('#aWert')?.value, $('#aKurs')?.value);
+  });
+
+  document.querySelectorAll('.ausgabe-del[data-edit]').forEach(btn => {
+    btn.addEventListener('click', () => { state.editAusgabeIdx = +btn.dataset.edit; render(); });
+  });
+  document.querySelectorAll('.ausgabe-del[data-del]').forEach(btn => {
+    btn.addEventListener('click', () => { state.ausgaben.splice(+btn.dataset.del,1); render(); toast('Ausgabe gelöscht'); });
+  });
+
+  // Claude
+  const apiInp = $('#apiKeyInp');
+  if (apiInp) apiInp.addEventListener('input', e => {
+    state.apiKey = e.target.value;
+    localStorage.setItem('reiseApiKey', state.apiKey);
+    const b = document.querySelector('.key-status');
+    if (b) { const ok = state.apiKey.trim().length > 10; b.className='key-status '+(ok?'key-ok':'key-no'); b.textContent=ok?'Key OK':'Key fehlt'; }
+  });
+  const btnSend = $('#btnChatSend');
+  if (btnSend) btnSend.addEventListener('click', sendChat);
+  const chatInp = $('#chatInp');
+  if (chatInp) chatInp.addEventListener('keydown', e => { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();} });
+  const chatMsgs = $('#chatMsgs');
+  if (chatMsgs) chatMsgs.scrollTop = chatMsgs.scrollHeight;
+}
+
+// ============================================================
+// Daten-Operationen
+// ============================================================
+function newEtappe() {
+  const maxId = Math.max(0, ...state.etappen.map(e => +e.ID||0));
+  const reisen = getReisen();
+  const defReiseId = state.activeReiseId || (reisen.length ? reisen[0].id : 1);
+  const defReiseName = reisen.find(r=>r.id===defReiseId)?.name || '';
+  const neu = { ...STANDARD_ETAPPE, ID: maxId+1, Reise_ID: defReiseId, Reise_Name: defReiseName,
+    Ort:'', Tel_Polizei:'', Tel_Notarzt:'', Datum_von:'', Datum_bis:'' };
+  state.etappen.push(neu);
+  state.editEtappeIdx = state.etappen.length - 1;
+  render();
+  toast('Neue Etappe');
+}
+
+function delEtappe(idx) {
+  if (idx === null) return;
+  if (+state.etappen[idx].ID === 0) { toast('Standard nicht löschbar'); return; }
+  state.etappen.splice(idx, 1);
+  state.editEtappeIdx = null;
+  render();
+  toast('Etappe gelöscht');
+}
+
+function saveAusgabe() {
+  const r = getActiveReise();
+  if (!r) return;
+  const wert = parseFloat($('#aWert')?.value || 0);
+  const kurs = parseFloat($('#aKurs')?.value || 1);
+  const chf = isNaN(wert) ? 0 : (isNaN(kurs)||kurs===0 ? wert : wert * kurs);
+
+  const maxId = state.ausgaben.length ? Math.max(...state.ausgaben.map(a=>+a.Ausgaben_ID||0)) : 0;
+
+  const obj = {
+    Ausgaben_ID: state.editAusgabeIdx !== null ? state.ausgaben[state.editAusgabeIdx].Ausgaben_ID : maxId+1,
+    Reise_ID: r.id,
+    Etappen_ID: $('#aEtappe')?.value || '',
+    Ausgabe_Datum: $('#aDate')?.value || todayStr(),
+    Ausgabe_Bezeichnung: $('#aBez')?.value || '',
+    Ausgabe_Kategorie: $('#aKat')?.value || 'Sonstiges',
+    Ausgabe_Person: $('#aPerson')?.value || '',
+    Ausgabe_Wert: wert,
+    Ausgabe_Waehrung: $('#aWaehrung')?.value || 'CHF',
+    Wechselkurs: kurs,
+    Ausgabe_Wert_CHF: +chf.toFixed(2),
+    Ausgabe_Art: $('#aArt')?.value || 'Bar',
+    Zusatzfeld_1: $('#aZusatz')?.value || '',
+    Zusatzfeld_2: ''
+  };
+
+  if (state.editAusgabeIdx !== null) {
+    state.ausgaben[state.editAusgabeIdx] = obj;
+    state.editAusgabeIdx = null;
+    toast('Ausgabe aktualisiert');
+  } else {
+    state.ausgaben.push(obj);
+    toast('Ausgabe gespeichert');
+  }
+  render();
+}
+
+// ============================================================
+// Excel Import / Export
+// ============================================================
+function handleFileUpload(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = evt => {
+    try {
+      const data = new Uint8Array(evt.target.result);
+      const wb = XLSX.read(data, { type:'array' });
+
+      // Sheet 1: Reise
+      if (wb.SheetNames[0]) {
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json(ws, { defval:'' });
+        const DATE_FIELDS_REISE = ['Datum_von','Datum_bis'];
+        const norm = json.map(row => {
+          const r = { ...STANDARD_ETAPPE };
+          REISE_FIELDS.forEach(f => {
+            if (row[f] !== undefined) {
+              r[f] = DATE_FIELDS_REISE.includes(f) ? normDate(row[f]) : row[f];
+            }
+          });
+          return r;
+        });
+        if (!norm.find(r => +r.ID === 0)) norm.unshift({ ...STANDARD_ETAPPE });
+        state.etappen = norm;
+      }
+
+      // Sheet 2: Ausgaben
+      if (wb.SheetNames[1]) {
+        const ws2 = wb.Sheets[wb.SheetNames[1]];
+        const json2 = XLSX.utils.sheet_to_json(ws2, { defval:'' });
+        const DATE_FIELDS_AUSGABEN = ['Ausgabe_Datum'];
+        state.ausgaben = json2.map(row => {
+          const r = {};
+          AUSGABEN_FIELDS.forEach(f => {
+            r[f] = DATE_FIELDS_AUSGABEN.includes(f) ? normDate(row[f] ?? '') : (row[f] ?? '');
+          });
+          return r;
+        });
+      }
+
+      autoSelectByDate();
+      render();
+      toast('Excel geladen');
+    } catch(err) { toast('Fehler beim Laden'); console.error(err); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function exportExcel() {
+  const ws1 = XLSX.utils.json_to_sheet(state.etappen, { header: REISE_FIELDS });
+  const ws2 = XLSX.utils.json_to_sheet(state.ausgaben.length ? state.ausgaben : [{}], { header: AUSGABEN_FIELDS });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws1, 'Reise');
+  XLSX.utils.book_append_sheet(wb, ws2, 'Ausgaben');
+  XLSX.writeFile(wb, 'reise-app.xlsx');
+  toast('Excel exportiert');
+}
+
+// ============================================================
+// Claude Chat
+// ============================================================
+async function sendChat() {
+  const inp = $('#chatInp'); if (!inp) return;
+  const text = inp.value.trim(); if (!text) return;
+  if (!state.apiKey || state.apiKey.trim().length < 10) { toast('Bitte API-Key eingeben'); return; }
+
+  state.chatMsgs.push({ role:'user', content: text });
+  state.chatLoading = true;
+  inp.value = '';
+  render();
+
+  const activeE = getActiveEtappe();
+  const activeR = getActiveReise();
+  const sys = `Du bist ein freundlicher Reise-Assistent. Antworte auf Deutsch, kurz und hilfreich.${activeR?` Aktive Reise: ${activeR.name}.`:''}${activeE?` Aktueller Ort: ${activeE.Ort}.`:''}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json','x-api-key':state.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true' },
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1024, system:sys, messages:state.chatMsgs.map(m=>({role:m.role,content:m.content})) })
+    });
+    if (!res.ok) { const err=await res.text(); console.error(err); state.chatMsgs.push({role:'assistant',content:`API-Fehler (${res.status}). Prüfe deinen Key.`}); }
+    else {
+      const data = await res.json();
+      const reply = data.content.map(c=>c.text||'').join('').trim();
+      state.chatMsgs.push({ role:'assistant', content: reply||'(leere Antwort)' });
+    }
+  } catch(err) {
+    console.error(err);
+    state.chatMsgs.push({ role:'assistant', content:'Verbindungsfehler.' });
+  }
+  state.chatLoading = false;
+  render();
+}
+
+// ============================================================
+// Init
+// ============================================================
+$('#btnMenu').addEventListener('click', () => { state.menuOpen = !state.menuOpen; render(); });
+document.addEventListener('click', e => {
+  if (e.target.id==='overlay'||e.target.id==='btnClose'||e.target.closest('#btnClose')) { state.menuOpen=false; render(); }
+});
+$('#btnUpload').addEventListener('click', () => $('#fileInput').click());
+$('#btnExport').addEventListener('click', exportExcel);
+$('#fileInput').addEventListener('change', handleFileUpload);
+
+autoSelectByDate();
+render();
+
+autoSelectByDate();
+render();
+
+// Service Worker registrieren
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js')
+    .then(r => console.log('SW registriert'))
+    .catch(e => console.warn('SW Fehler:', e));
+}
+</script>
+</body>
+</html>
